@@ -5,7 +5,7 @@ st.set_page_config(page_title="Dashboard Gempa", layout="wide")
 @st.cache_data(ttl=300)
 def load():
     try:
-        url = st.secrets["postgresql://postgres.voamgqmygsolcipbqmge:%Anggot4Z930p@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"]
+        url = st.secrets["DB_URL"]
     except (KeyError, FileNotFoundError):
         return pd.read_csv("data/sample_fact_events.csv"), pd.DataFrame(), True
     import psycopg2
