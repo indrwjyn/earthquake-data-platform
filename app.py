@@ -4,6 +4,8 @@ import streamlit as st
 
 st.set_page_config(page_title="Dashboard Gempa", layout="wide")
 
+st.title("TEST VERSI APP TERBARU")
+st.write("Versi: SUPABASE CONNECTION CHECK V2")
 
 @st.cache_data(ttl=300)
 def load():
