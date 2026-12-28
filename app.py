@@ -6,7 +6,7 @@ st.set_page_config(page_title="Dashboard Gempa", layout="wide")
 def load():
     """Mengembalikan (fact, riwayat run, sumber). Sumber: 'db' atau 'dummy'."""
     try:
-        url = st.secrets["postgresql://postgres.voamgqmygsolcipbqmge:%Anggot4Z930p@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"]
+        url = st.secrets["SUPABASE_DB_URL"]
     except (KeyError, FileNotFoundError):
         # Hanya dipakai kalau secret memang belum diisi. Error koneksi TIDAK ditangkap di sini.
         return pd.read_csv("data/sample_fact_events.csv"), pd.DataFrame(), "dummy"
