@@ -4,8 +4,20 @@ import streamlit as st
 
 st.set_page_config(page_title="Dashboard Gempa", layout="wide")
 
-st.title("TEST VERSI APP TERBARU")
-st.write("Versi: SUPABASE CONNECTION CHECK V2")
+st.title("DEBUG SUPABASE")
+
+st.write("Memeriksa konfigurasi Secrets...")
+
+try:
+    url = st.secrets["SUPABASE_DB_URL"]
+
+    st.success("SUPABASE_DB_URL ditemukan!")
+
+    st.write("Panjang connection string:", len(url))
+
+except Exception as e:
+    st.error("Secrets tidak ditemukan!")
+    st.code(str(e))
 
 @st.cache_data(ttl=300)
 def load():
