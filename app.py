@@ -1,105 +1,88 @@
+
 import pandas as pd
-import plotly.express as px
 import streamlit as st
+import psycopg2
 
-st.set_page_config(page_title="Dashboard Gempa", layout="wide")
+st.set_page_config(
+    page_title="Dashboard Gempa - Debug",
+    layout="wide"
+)
 
-st.title("DEBUG SUPABASE")
+st.title("DEBUG KONEKSI SUPABASE")
+st.write("Memeriksa konfigurasi dan koneksi database...")
 
-st.write("Memeriksa konfigurasi Secrets...")
 
+# 1. Memeriksa Secrets
 try:
     url = st.secrets["SUPABASE_DB_URL"]
 
-    st.success("SUPABASE_DB_URL ditemukan!")
-
+    st.success("1. SUPABASE_DB_URL berhasil ditemukan!")
     st.write("Panjang connection string:", len(url))
 
 except Exception as e:
-    st.error("Secrets tidak ditemukan!")
-    st.code(str(e))
+    st.error("1. Secret tidak ditemukan!")
+    st.exception(e)
+    st.stop()
 
-@st.cache_data(ttl=300)
-def load():
-    """Mengambil data dari Supabase atau menggunakan data dummy."""
 
-    try:
-        url = st.secrets["SUPABASE_DB_URL"]
-    except (KeyError, FileNotFoundError):
-        return (
-            pd.read_csv("data/sample_fact_events.csv"),
-            pd.DataFrame(),
-            "dummy"
-        )
+# 2. Memeriksa koneksi PostgreSQL
+conn = None
 
-    import psycopg2
+try:
+    conn = psycopg2.connect(
+        url,
+        sslmode="require",
+        connect_timeout=15
+    )
 
-    conn = None
+    st.success("2. Koneksi PostgreSQL berhasil!")
 
-    try:
-        conn = psycopg2.connect(
-            url,
-            sslmode="require",
-            connect_timeout=15
-        )
+    # 3. Memeriksa tabel fact_events
+    with conn.cursor() as cur:
 
-        def q(sql):
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return pd.DataFrame(
-                    cur.fetchall(),
-                    columns=[d[0] for d in cur.description]
-                )
-
-        fact = q("SELECT * FROM public.fact_events")
-
-        runs = q("""
-            SELECT *
-            FROM public.pipeline_runs
-            ORDER BY run_at DESC
+        cur.execute("""
+            SELECT COUNT(*)
+            FROM public.fact_events
         """)
 
-        return fact, runs, "db"
+        total_gempa = cur.fetchone()[0]
 
-    except Exception as e:
-        st.error(f"Koneksi Supabase gagal: {e}")
-        return pd.DataFrame(), pd.DataFrame(), "error"
+        st.success("3. Tabel fact_events berhasil dibaca!")
+        st.metric("Total Data Gempa", total_gempa)
 
-    finally:
-        if conn is not None:
-            conn.close()
+        # 4. Memeriksa tabel pipeline_runs
+        cur.execute("""
+            SELECT COUNT(*)
+            FROM public.pipeline_runs
+        """)
 
+        total_runs = cur.fetchone()[0]
 
-# Memanggil fungsi load()
-df, runs, sumber = load()
+        st.success("4. Tabel pipeline_runs berhasil dibaca!")
+        st.metric("Total Pipeline Runs", total_runs)
 
+        # 5. Menampilkan sampel data
+        cur.execute("""
+            SELECT *
+            FROM public.fact_events
+            LIMIT 5
+        """)
 
-# Memeriksa status koneksi
-if sumber == "error":
-    st.error("Dashboard gagal mengambil data dari Supabase.")
-    st.stop()
+        rows = cur.fetchall()
+        columns = [desc[0] for desc in cur.description]
 
-elif sumber == "dummy":
-    st.warning("Dashboard sedang menggunakan DATA DUMMY.")
+        df = pd.DataFrame(rows, columns=columns)
 
-else:
-    st.success("Berhasil terhubung ke Supabase!")
+        st.subheader("Contoh Data Gempa dari Supabase")
+        st.dataframe(df, use_container_width=True)
 
+except Exception as e:
+    st.error("Koneksi atau pembacaan database gagal!")
+    st.exception(e)
 
-# Memeriksa ketersediaan data
-if df.empty:
-    st.info("Belum ada data gempa.")
-    st.stop()
+finally:
+    if conn is not None:
+        conn.close()
 
-
-# Melanjutkan proses dashboard
-df["event_time_utc"] = pd.to_datetime(
-    df["event_time_utc"],
-    utc=True
-)
-
-st.title("Dashboard Gempa Bumi")
-st.caption("Semua waktu dalam UTC")
-
-# Lanjutkan kode filter, grafik, peta, data,
-# dan riwayat run dari kode dashboard sebelumnya.
+st.divider()
+st.caption("Supabase Connection Diagnostic")
