@@ -45,8 +45,6 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-> Never write the password in code or notebooks.
-
 ## Structure
 
 ```text
