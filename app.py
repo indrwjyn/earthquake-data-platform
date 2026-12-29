@@ -104,6 +104,11 @@ if jenis:
 if tsunami:
     data = data[data["tsunami"].isin(tsunami)]
 
+for label, kolom in [("Magnitudo", "magnitude"), ("Kedalaman (km)", "depth_km")]:
+    lo, hi = float(df[kolom].min()), float(df[kolom].max())
+    bawah, atas = st.sidebar.slider(label, lo, hi, (lo, hi))
+    data = data[data[kolom].between(bawah, atas)]
+
 # KPI
 a, b, c, d = st.columns(4)
 
@@ -213,15 +218,16 @@ with tab2:
 # DATA
 with tab3:
     st.subheader("Data Gempa")
-    st.dataframe(data, use_container_width=True)
-
+    cari = st.text_input("Cari lokasi")
+    tabel = data[data["place"].str.contains(cari, case=False, na=False, regex=False)] if cari else data
+    st.dataframe(tabel, use_container_width=True)
     st.download_button(
         "Download CSV",
-        data=data.to_csv(index=False).encode("utf-8-sig"),
+        data=tabel.to_csv(index=False).encode("utf-8-sig"),
         file_name="data_gempa.csv",
         mime="text/csv"
     )
-
+    
 # RIWAYAT PIPELINE
 with tab4:
     st.subheader("Riwayat Pipeline Run")
